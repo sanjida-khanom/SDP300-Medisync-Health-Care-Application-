@@ -1,60 +1,35 @@
-# MediSync — Healthcare Application (SDP300)(Source_Only)
+# MediSync — Healthcare Application (Android)
 
-**MediSync** is a native **Android healthcare application** built with Java — an all-in-one personal health companion combining doctor discovery, appointment booking, lab test browsing, hospital price comparison, personalized health tips, diabetes tracking with charted history, and hydration reminders.
+**MediSync** is a native **Android healthcare application** built with Java, designed as an all-in-one personal health companion. It brings doctor discovery, appointment booking, lab test browsing, diabetes tracking with charted history, and hydration reminders into a single app, backed by a local SQLite database and a Google Apps Script cloud endpoint.
 
-This repository contains the **complete, buildable Android Studio project**.
+Built as an SDP300 software development project.
 
 ## Overview
 
-MediSync targets everyday health management for patients. A user registers locally, logs in, and lands on a dashboard that fans out to every feature module.
-
-The app uses a deliberate **hybrid data architecture**: user accounts and health readings stay on-device in SQLite (private and offline-first), while dynamic content — appointments, health tips, hospital pricing — is fetched from **Google Apps Script** web endpoints backed by Google Sheets. This gives a serverless backend that costs nothing to host and lets content be updated without shipping an app release.
-
-### Navigation flow
-
-```
-InitialActivity (launcher — onboarding)
-       │
-       ├──► RegistrationActivity ──┐
-       │                            ├──► DashboardActivity (hub)
-       └──► LoginActivity ─────────┘            │
-                                                ├──► DoctorActivity → DoctorDetails → DoctorFullDetails
-                                                ├──► AppointmentActivity
-                                                ├──► LabtestActivity
-                                                ├──► PriceDetailsActivity
-                                                ├──► HealthTipsActivity
-                                                ├──► diabeticActivity
-                                                └──► WaterReminderActivity
-```
+MediSync targets everyday health management for patients rather than clinical use by providers. A user registers locally, logs in, and lands on a dashboard that fans out to the app's feature modules. Health data (diabetes readings) is persisted locally in SQLite and visualised as a trend line, while appointment booking and health-tip recommendations call out to a Google Apps Script web endpoint over HTTP.
 
 ## Features
 
 ### Authentication
 - **Registration** (`RegistrationActivity`) — username, email, and password stored in local SQLite
-- **Login** (`LoginActivity`) — credentials validated against the `users` table
-- **Onboarding** (`InitialActivity` → `MainActivity`) — splash and intro slider driven by `ViewPagerAdapter`
+- **Login** (`LoginActivity`) — validates credentials against the `users` table
+- **Onboarding** (`InitialActivity`, `MainActivity`) — intro/splash screens with a `ViewPagerAdapter`-driven slider
 
 ### Dashboard
-`DashboardActivity` — the central hub routing to every feature module.
+`DashboardActivity` is the central hub, routing to every feature module.
 
 ### Doctor discovery
-- `DoctorActivity` — browse doctors by specialization (cardiologists, dentists, and others)
-- `DoctorDetailsActivity` → `DoctorFullDetailsActivity` — drill from a summary card into a full profile
+- `DoctorActivity` — browse doctors by specialization (cardiologists, dentists, and more)
+- `DoctorDetailsActivity` → `DoctorFullDetailsActivity` — drill down from a summary card to a full profile
 
-### Appointment booking
-`AppointmentActivity` — submits booking requests to a **Google Apps Script** endpoint using **Volley** and `HttpURLConnection`.
+### Appointments
+`AppointmentActivity` — book an appointment, submitting the request to a **Google Apps Script** endpoint using **Volley** and `HttpURLConnection`.
 
 ### Lab tests
-`LabtestActivity` with `LabTestAdapter` — a list of available lab tests and their details.
-
-### Hospital price comparison
-`PriceDetailsActivity`, backed by the `HospitalPrice` model and `HospitalPriceAdapter` — compare service pricing across hospitals.
-
-### Personalized health tips
-`HealthTipsActivity` — collects age, blood pressure, surgery history (spinner), and diabetes status (radio group), posts them to the Apps Script endpoint via **Volley**, and returns tailored recommendations. Uses view animations for transitions.
+`LabtestActivity` — browse available lab tests and their details.
 
 ### Diabetes tracking
-`diabeticActivity` — log fasting (`empty_sugar`) and post-meal (`full_sugar`) blood sugar readings against a date. Readings are stored per-user in SQLite and rendered as a **`LineChart`** via **MPAndroidChart**, making trends visible at a glance.
+`diabeticActivity` — log fasting (`empty_sugar`) and post-meal (`full_sugar`) blood sugar readings with a date. Readings are stored per-user in SQLite and rendered as a **line chart** using **MPAndroidChart**, so trends over time are visible at a glance.
 
 ### Water reminder
 `WaterReminderActivity` — hydration tracking and reminders.
@@ -62,19 +37,17 @@ InitialActivity (launcher — onboarding)
 ## Tech stack
 
 - **Language:** Java
-- **Platform:** Android — compileSdk 35, minSdk 24, targetSdk 35
-- **Build:** Gradle (Kotlin DSL) with a version catalog (`libs.versions.toml`)
+- **Platform:** Android (minSdk 24, targetSdk 35)
 - **Local storage:** SQLite via `SQLiteOpenHelper`
-- **Networking:** Volley 1.2.1 + `HttpURLConnection`
-- **Charts:** MPAndroidChart v3.1.0 (via JitPack)
-- **UI:** AppCompat, Material Components, ConstraintLayout, GridLayout, CardView, ViewPager2, EdgeToEdge
-- **Backend:** Google Apps Script web endpoints over Google Sheets
-- **NDK:** CMake 3.22.1 configured (currently a stub — see notes)
-- **Java version:** 11
+- **Networking:** Volley + `HttpURLConnection`
+- **Charts:** MPAndroidChart v3.1.0
+- **UI:** AppCompat, Material Components, ConstraintLayout, GridLayout, CardView, ViewPager2
+- **Backend:** Google Apps Script web endpoint
+- **Fonts:** Poppins, Aboreto, Autour One, Atomic Age (downloadable fonts)
 
 ## Database schema
 
-`Database.java` extends `SQLiteOpenHelper`, managing `medisync.db` (version 1):
+`Database.java` extends `SQLiteOpenHelper`, managing `medisync.db` (version 1) with two tables:
 
 ```sql
 CREATE TABLE users(
@@ -84,164 +57,152 @@ CREATE TABLE users(
 );
 
 CREATE TABLE userdiabeticdata(
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    username    TEXT,
-    date        TEXT,
-    empty_sugar REAL,
-    full_sugar  REAL,
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    username     TEXT,
+    date         TEXT,
+    empty_sugar  REAL,
+    full_sugar   REAL,
     FOREIGN KEY(username) REFERENCES users(username)
 );
 ```
 
-Readings are keyed to their owner by `username`, so each user only sees their own history.
+Diabetes readings are linked to their owner by `username` as a foreign key, so each user only sees their own history.
 
 ## Project structure
 
 ```
-sdp300-project/
+MediSync/
 │
-├── app/
-│   ├── build.gradle.kts                      # Module build config + dependencies
-│   └── src/
-│       ├── main/
-│       │   ├── java/com/example/medisynchealthcareapplication/
-│       │   │   ├── InitialActivity.java          # Launcher / splash
-│       │   │   ├── MainActivity.java             # Intro slider host
-│       │   │   ├── ViewPagerAdapter.java         # Slider adapter
-│       │   │   ├── RegistrationActivity.java     # Sign up
-│       │   │   ├── LoginActivity.java            # Sign in
-│       │   │   ├── DashboardActivity.java        # Main hub
-│       │   │   ├── DoctorActivity.java           # Doctor list
-│       │   │   ├── DoctorDetailsActivity.java    # Doctor summary
-│       │   │   ├── DoctorFullDetailsActivity.java# Full profile
-│       │   │   ├── AppointmentActivity.java      # Booking (Volley → Apps Script)
-│       │   │   ├── LabtestActivity.java          # Lab tests
-│       │   │   ├── LabTestAdapter.java           # Lab test list adapter
-│       │   │   ├── PriceDetailsActivity.java     # Hospital price comparison
-│       │   │   ├── HospitalPrice.java            # Price model
-│       │   │   ├── HospitalPriceAdapter.java     # Price list adapter
-│       │   │   ├── HealthTipsActivity.java       # Personalized tips (Volley)
-│       │   │   ├── diabeticActivity.java         # Sugar logging + LineChart
-│       │   │   ├── WaterReminderActivity.java    # Hydration reminders
-│       │   │   └── Database.java                 # SQLiteOpenHelper
-│       │   ├── cpp/                              # CMake native stub
-│       │   ├── res/
-│       │   │   ├── layout/                       # Activity layouts
-│       │   │   ├── values/                       # strings, colors, themes, fonts
-│       │   │   ├── drawable/                     # Icons and images
-│       │   │   ├── font/                         # Poppins, Aboreto, Autour One, Atomic Age
-│       │   │   ├── mipmap-*/                     # Launcher icons
-│       │   │   └── xml/                          # Backup + data-extraction rules
-│       │   └── AndroidManifest.xml
-│       ├── test/                                 # Unit tests
-│       └── androidTest/                          # Instrumented tests
-│
-├── gradle/
-│   └── libs.versions.toml                        # Dependency version catalog
-├── build.gradle.kts                              # Root build config
-├── settings.gradle.kts                           # Repositories + module includes
-├── gradle.properties
-├── gradlew / gradlew.bat                         # Gradle wrapper
-└── README.md
+└── src/
+    ├── main/
+    │   ├── java/com/example/medisynchealthcareapplication/
+    │   │   ├── InitialActivity.java          # Launcher / onboarding
+    │   │   ├── MainActivity.java             # Intro slider host
+    │   │   ├── ViewPagerAdapter.java         # Slider adapter
+    │   │   ├── RegistrationActivity.java     # Sign up
+    │   │   ├── LoginActivity.java            # Sign in
+    │   │   ├── DashboardActivity.java        # Main hub
+    │   │   ├── DoctorActivity.java           # Doctor list
+    │   │   ├── DoctorDetailsActivity.java    # Doctor summary
+    │   │   ├── DoctorFullDetailsActivity.java# Full doctor profile
+    │   │   ├── AppointmentActivity.java      # Booking (Volley → Apps Script)
+    │   │   ├── LabtestActivity.java          # Lab tests
+    │   │   ├── diabeticActivity.java         # Sugar logging + MPAndroidChart
+    │   │   ├── WaterReminderActivity.java    # Hydration reminders
+    │   │   └── Database.java                 # SQLiteOpenHelper
+    │   ├── res/
+    │   │   ├── layout/                       # All activity layouts
+    │   │   ├── values/                       # strings, colors, themes, fonts
+    │   │   ├── drawable/                     # Icons and images
+    │   │   ├── font/                         # Poppins, Aboreto, Autour One, Atomic Age
+    │   │   ├── mipmap-*/                     # Launcher icons
+    │   │   └── xml/                          # Backup and data-extraction rules
+    │   └── AndroidManifest.xml
+    ├── test/                                 # Unit tests
+    └── androidTest/                          # Instrumented tests
 ```
 
 ## Prerequisites
 
 - **Android Studio** (Ladybug or newer recommended)
 - **JDK 11**
-- **Android SDK 35**
-- **Android NDK + CMake 3.22.1** — required because `build.gradle.kts` declares an `externalNativeBuild` block
-- An emulator or physical device running **Android 7.0 (API 24)** or higher
+- **Android SDK 35** (compileSdk 35, minSdk 24)
+- An Android emulator or a physical device running **Android 7.0 (API 24)** or higher
 
-## How to run
+## ⚠️ Important: this repository contains source files only
 
-### Option A — Android Studio (recommended)
+This repo holds the `src/` folder but **not the Gradle build files** (`build.gradle.kts`, `settings.gradle.kts`, `gradle/`, `gradlew`), so it cannot be opened and built directly as an Android Studio project.
+
+**The complete, buildable version of this project — including all Gradle files — is available here:**
+👉 **https://github.com/ayesha099-git/sdp300-project**
+
+### To run this code, choose one of the following:
+
+**Option A — use the complete repository (recommended)**
 
 ```bash
 git clone https://github.com/ayesha099-git/sdp300-project.git
 cd sdp300-project
 ```
+Then open the folder in Android Studio and run.
 
-1. Open the folder in Android Studio (**File → Open**, select the project root).
-2. Let **Gradle sync** finish. The first sync downloads the wrapper, dependencies, and NDK/CMake components — this can take several minutes.
-3. If prompted, install any missing SDK, NDK, or CMake components via the SDK Manager.
-4. Pick an emulator (API 24+) or connect a device with **USB debugging** enabled.
-5. Click **Run ▶** (or `Shift + F10`).
+**Option B — reconstruct the project around this source**
 
-The app launches at `InitialActivity` → register → log in → **Dashboard**.
+1. In Android Studio: **File → New → New Project → Empty Views Activity**
+2. Set **Package name** to `com.example.medisynchealthcareapplication` and **Language** to **Java** (the package name must match exactly, or every import will break)
+3. Set **Minimum SDK** to **API 24**
+4. Once the project is created, replace the generated `app/src/` folder with the `src/` folder from this repository
+5. Add the required dependencies to `app/build.gradle.kts`:
 
-### Option B — Command line
+   ```kotlin
+   dependencies {
+       implementation(libs.appcompat)
+       implementation(libs.material)
+       implementation(libs.activity)
+       implementation(libs.constraintlayout)
+       implementation(libs.gridlayout)
+       implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+       implementation("com.android.volley:volley:1.2.1")
+       testImplementation(libs.junit)
+       androidTestImplementation(libs.ext.junit)
+       androidTestImplementation(libs.espresso.core)
+   }
+   ```
+
+6. Add JitPack to your repositories in `settings.gradle.kts` — **MPAndroidChart will not resolve without it**:
+
+   ```kotlin
+   dependencyResolutionManagement {
+       repositories {
+           google()
+           mavenCentral()
+           maven { url = uri("https://jitpack.io") }
+       }
+   }
+   ```
+
+7. **Sync Gradle**, then **Run ▶**.
+
+## How to run (once the project is set up)
+
+1. Open the project in Android Studio and let Gradle sync finish.
+2. Select an emulator (API 24+) or connect a physical device with USB debugging enabled.
+3. Click **Run ▶** (or press `Shift + F10`).
+4. The app launches at `InitialActivity` → register a new account → log in → **Dashboard**.
+
+### Build from the command line
 
 ```bash
-./gradlew assembleDebug      # Build the debug APK
-./gradlew installDebug       # Build and install on a connected device
-./gradlew clean build        # Full clean rebuild
+./gradlew assembleDebug                    # Build the APK
+./gradlew installDebug                     # Build and install on a connected device
 ```
-
-On Windows use `gradlew.bat` instead of `./gradlew`.
-
-The APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
-
-### Dependency note
-
-**MPAndroidChart is hosted on JitPack, not Maven Central.** Confirm `settings.gradle.kts` includes it, or the build will fail to resolve the chart library:
-
-```kotlin
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-        maven { url = uri("https://jitpack.io") }
-    }
-}
-```
+The APK is output to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Permissions
 
+Declared in `AndroidManifest.xml`:
+
 | Permission | Why |
 |------------|-----|
-| `INTERNET` | Appointment booking, health tips, and hospital price requests to the Apps Script endpoints |
-
-## Backend
-
-Appointment booking and health tips call **Google Apps Script web app endpoints** (deployed `/exec` URLs) that read from and write to a Google Sheet acting as a lightweight backend.
-
-To point the app at your own backend, deploy your own Apps Script web app and replace the `scriptUrl` values in `HealthTipsActivity.java` and `AppointmentActivity.java`.
-
-## Troubleshooting
-
-| Problem | Fix |
-|---------|-----|
-| `Could not find com.github.PhilJay:MPAndroidChart` | JitPack is missing from `settings.gradle.kts` repositories. |
-| `NDK not configured` / CMake errors | Install the NDK and CMake 3.22.1 via SDK Manager — or remove the `externalNativeBuild` blocks from `app/build.gradle.kts`, since the native code is only a stub. |
-| Gradle sync fails on first open | Check your internet connection; the wrapper needs to download the Gradle distribution. |
-| Multiple app icons appear on the device | Known issue — see below. |
-| Appointment / health tips do nothing | The Apps Script deployment may be expired or its access permissions restricted. |
+| `INTERNET` | Appointment booking and health-tip requests to the Google Apps Script endpoint |
 
 ## Known issues & improvements
 
-An honest list of what's worth fixing next:
+Worth addressing if this project is developed further:
 
-1. **Every activity has a `MAIN`/`LAUNCHER` intent filter** in `AndroidManifest.xml`, creating 13 separate launcher icons on the device. Only `InitialActivity` should keep the launcher filter; the rest should be plain declarations:
-   ```xml
-   <activity android:name=".DashboardActivity" android:exported="false" />
-   ```
+1. **Every activity is declared with `MAIN`/`LAUNCHER` intent filters** in the manifest. This creates a separate launcher icon for each screen. Only `InitialActivity` should have the launcher filter — the rest should just be plain `<activity>` entries.
 
-2. **Passwords are stored in plaintext** in the `users` table. Hashing with BCrypt, plus `EncryptedSharedPreferences` for the session, would be the standard fix.
+2. **Passwords are stored in plaintext** in the `users` table. Hashing with **BCrypt** (or Android's `EncryptedSharedPreferences` for the session) would be the standard fix.
 
-3. **Apps Script URLs are hardcoded** in activity source. Moving them to `res/values/strings.xml` or `local.properties` makes them configurable without a code change.
+3. **The Apps Script endpoint URL is hardcoded** in the activity source. Moving it into `res/values/strings.xml` or `local.properties` would make it configurable.
 
-4. **`onUpgrade()` drops all tables**, wiping user health data on any schema version bump. A proper migration path would preserve it.
+4. **`onUpgrade()` drops all tables**, wiping user data on any schema version bump. A migration path would preserve it.
 
-5. **The CMake/NDK config is a stub** — `medisynchealthcareapplication.cpp` contains only comments, yet the `externalNativeBuild` blocks still force every developer to install the NDK. Either remove the config or implement the native code.
+5. **No input validation** on registration (duplicate usernames, email format, password strength).
 
-6. **No input validation** on registration (duplicate usernames, email format, password strength).
+6. **Networking on the main thread** — `HttpURLConnection` in `AppointmentActivity` should move fully to a background executor to avoid ANRs on slow connections.
 
-7. **`HttpURLConnection` on the main thread** in `AppointmentActivity` risks ANRs on slow connections — it should move fully onto a background executor.
+## Tech notes
 
-8. **No real tests** beyond the generated `ExampleUnitTest` / `ExampleInstrumentedTest` scaffolds.
-
-
-## Contributors
-
-An SDP300 team project developed at **Bangladesh University of Business and Technology (BUBT)**.
+- The app deliberately uses **SQLite for health data** (private, offline-first) and **Apps Script for appointments** (needs to reach the clinic side) — a hybrid local/cloud split.
+- **MPAndroidChart** is pulled from **JitPack**, not Maven Central, which is why the JitPack repository entry above is mandatory.
