@@ -1,4 +1,4 @@
-# MediSync — Healthcare Application (SDP300)
+# MediSync — Healthcare Application (SDP300)(Source_Only)
 
 **MediSync** is a native **Android healthcare application** built with Java — an all-in-one personal health companion combining doctor discovery, appointment booking, lab test browsing, hospital price comparison, personalized health tips, diabetes tracking with charted history, and hydration reminders.
 
@@ -241,9 +241,6 @@ An honest list of what's worth fixing next:
 
 8. **No real tests** beyond the generated `ExampleUnitTest` / `ExampleInstrumentedTest` scaffolds.
 
-## Related repository
-
-A source-only copy of this application exists at [`sanjida-khanom/SDP300-Medisync-Health-Care-Application-`](https://github.com/sanjida-khanom/SDP300-Medisync-Health-Care-Application-). **This repository is the complete, buildable version** — use this one to run the app.
 
 ## Contributors
 
